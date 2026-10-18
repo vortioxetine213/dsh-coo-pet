@@ -203,6 +203,37 @@ TypeError,很容易以为是"轴没传过去"。
 顺序按形象包 `axes` 的顺序 —— 所以「灰黑配色 + 冬装」是 `scheme: "harness-cape"`。
 `normalizeSkin` 只认 `figure/scheme/palette` + `coo` 那四个配件槽,别的字段一律丢掉。
 
+### 12. 她的脚被任务栏挡住 / 改了补丁却不生效
+
+**症状**:桌宠贴在屏幕最底部,脚有一截被任务栏盖住(评论区反馈"跑到底下去了")。
+
+**原因**:页面用 `host.onFloor(cb)` 拿"地面下面还有多少像素(任务栏高)":
+
+```js
+let below = 0;
+const floorGap = () => (host ? 2 + below : 48);
+host?.onFloor?.((px) => { below = px; body?.set({ bounds: bounds() }); });
+```
+
+pet-host 报的是 **0**(它没算任务栏),于是地面线贴着窗口底边。**第四处补丁**改成自己量:
+
+```js
+{ // 不判断 host 有没有 onFloor —— 实测 pet-host 报的是 0
+  const measureFloor = () => {
+    const scale = innerHeight / (screen.height || innerHeight);
+    below = Math.max(0, Math.round((screen.height - (screen.availHeight || screen.height)) * scale));
+    body?.set({ bounds: bounds() });
+  };
+  measureFloor();
+  addEventListener('resize', measureFloor);
+}
+```
+
+**还有一个必须记住的坑**:`insert` 靠**标记字符串**判断"这处补丁有没有打过"
+(`if (out.includes(marker)) return '已有'`)。所以**改了补丁正文之后,旧副本里的旧代码
+不会被换掉**(标记命中就跳过)。表现是"代码明明改了,跑起来还是旧的"。
+**改补丁正文之后必须删掉 `data/web` 让它重取**,或者手动清掉那段旧代码。
+
 ## 验证记录
 
 | 验证项 | 怎么验的 | 结果 |

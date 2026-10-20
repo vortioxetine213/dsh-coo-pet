@@ -1,6 +1,6 @@
 {
   "name": "dsh-coo-pet",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "A Coopanion desktop pet for DeepSeek Harness: she lives on your desktop with her own memory, and can chat with Coo, the pet inside Coopanion. Requires Coopanion to be installed.",
   "keywords": [
     "dsh-plugin",

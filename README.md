@@ -54,6 +54,72 @@ dsh plugin --profile desktop add dsh-coo-pet
 
 Restart DSH afterwards and she walks onto your desktop by herself.
 
+## Updating
+
+**This section is written for your DSH agent.** Hand it this repository URL and this text; it contains
+everything needed to update you without losing her memory or appearance.
+
+The obvious command does *not* work. `dsh plugin add` forwards straight to `pnpm add`; when a `github:`
+dependency is already in the lockfile, pnpm resolves the same commit and prints `Already up to date`,
+so **no new code is downloaded**. pnpm also fetches GitHub dependencies through `codeload.github.com`,
+which a git `insteadOf` rewrite does not cover, so it can 404 even when `github.com` itself works.
+
+### 1. Find out what is installed
+
+```bash
+dsh plugin --profile desktop list
+```
+
+Or read `node_modules/dsh-coo-pet/package.json` in the profile directory and compare its `version`
+with the one in this repository.
+
+### 2. Back up her data first (only on 0.1.x)
+
+Up to **0.1.x**, her data lived *inside* the package: `data/brain.jsonl` (her memory),
+`data/skin.json` (her appearance), `data/web/` (fetched assets), `data/pet-window/` (Chromium profile).
+Removing the package deletes all of it. Copy the whole `data` directory somewhere safe before step 3,
+then copy it back into the freshly installed package.
+
+From **0.2.0** on the data lives in `%DSH_HOME%\dsh-coo-pet\` (usually `C:\Users\<you>\.dsh\dsh-coo-pet\`),
+outside the package, so updates no longer touch it. When you upgrade from 0.1.x, the plugin moves it
+there automatically on first start — just make sure the old `data` directory is still in place when
+DSH starts, or copy it back yourself afterwards.
+
+### 3. Remove, then add
+
+```bash
+dsh plugin --profile desktop remove dsh-coo-pet
+dsh plugin --profile desktop add github:vortioxetine213/dsh-coo-pet
+```
+
+You must `remove` first: `add` alone is the command that prints `Already up to date`.
+
+If `add` fails while fetching from `codeload.github.com`, clone through a mirror and install from disk:
+
+```bash
+git clone https://gh-proxy.com/https://github.com/vortioxetine213/dsh-coo-pet
+dsh plugin --profile desktop add file:<the cloned directory>
+```
+
+### 4. Restart DSH
+
+A plugin upgrade only takes effect after DSH restarts. `plugin_manager set_bundle` (disable → enable)
+reloads the code, but a restart is what you want after an upgrade.
+
+### 5. Verify
+
+- `pet_status` should report a window, a live bubble connection and a memory size — not a degraded brain.
+- If she is supposed to talk to Coo, run `/pet-chat 1` and check that at least one line comes back
+  from Coo. Nothing coming back usually means Coopanion is closed, or its chat provider was renamed
+  (see the changelog below — 0.2.0 handles that by itself).
+
+### Changelog
+
+| Version | What changed |
+|---|---|
+| 0.2.0 | Talking to Coo auto-detects Coopanion's chat provider instead of hard-coding `world:terminal` (which Coopanion renamed to `world:console`, breaking every older copy). Her data moved out of the package directory, so updates stop wiping her memory and appearance. |
+| 0.1.0 | First public release: pet window, bubble chat, independent-session brain, two-whale chat, dress page, sound, frame-rate and taskbar fixes. |
+
 ## Usage
 
 **Talk to her.** Double-click her, or hover over her and click the "type" button that appears beside
@@ -89,7 +155,7 @@ Everything lives in `cordis.patch.yml`; reload the plugin after changing it. Usu
 | `autoStart` | Walk onto the desktop on install. Default `true` |
 | `port` | Port for the pet page server. A free one is picked by default |
 | `petExe` | Path to `Coopanion.exe`. Defaults to the one under `cooRoot` |
-| `dataDir` | Where her data lives (memory, window profile, fetched assets). Defaults to `data/` inside the plugin |
+| `dataDir` | Where her data lives (memory, appearance, window profile, fetched assets). Defaults to `$DSH_HOME/dsh-coo-pet`, i.e. outside the package, so upgrades do not delete it |
 
 ### The two kinds of brain
 

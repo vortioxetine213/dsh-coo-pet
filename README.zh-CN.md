@@ -52,6 +52,67 @@ dsh plugin --profile desktop add dsh-coo-pet
 
 装完**重启 DSH**,她会自己上桌。
 
+## 更新
+
+**这一段是写给你的 DSH 里的 AI 看的。** 把这个仓库地址和这段字发给它,它就知道该怎么更新,
+而且不会把她聊过的话和换过的衣服弄丢。
+
+随手重跑一遍 `add` **是不管用的**。`dsh plugin add` 只是把参数转给 `pnpm add`;同一条 `github:`
+依赖已经在 lockfile 里时,pnpm 解析出同一个 commit,直接打一句 `Already up to date` ——
+**一行新代码都不会下**。另外 pnpm 拉 GitHub 依赖走的是 `codeload.github.com`,而 git 的
+`insteadOf` 重写不管这个域名,所以哪怕 `github.com` 能开,它也可能 404。
+
+### 1. 先看装的是哪个版本
+
+```bash
+dsh plugin --profile desktop list
+```
+
+或者直接读 profile 目录下 `node_modules/dsh-coo-pet/package.json` 的 `version`,跟本仓库的比。
+
+### 2. 先备份她的数据(仅 0.1.x 需要)
+
+**0.1.x** 的数据是放在包**里面**的:`data/brain.jsonl`(她的记忆)、`data/skin.json`(她的外观)、
+`data/web/`(取来的素材)、`data/pet-window/`(Chromium 档案)。删包会把它们一起删掉。
+所以第 3 步之前,先把整个 `data` 目录拷到别处,装完再拷回新包里。
+
+**0.2.0 起**数据改放在 `%DSH_HOME%\dsh-coo-pet\`(通常是 `C:\Users\<你>\.dsh\dsh-coo-pet\`),
+在包外面,更新不再碰它。从 0.1.x 升上来时,插件第一次启动会自动把它搬过去 ——
+前提是那时旧的 `data` 目录还在;要是已经删了,就自己拷一份回去。
+
+### 3. 先删,再装
+
+```bash
+dsh plugin --profile desktop remove dsh-coo-pet
+dsh plugin --profile desktop add github:vortioxetine213/dsh-coo-pet
+```
+
+必须先 `remove`:光 `add` 就是那条会打 `Already up to date` 的命令。
+
+如果 `add` 在从 `codeload.github.com` 拉取时报错,就先用镜像 clone 下来,再从本地目录装:
+
+```bash
+git clone https://gh-proxy.com/https://github.com/vortioxetine213/dsh-coo-pet
+dsh plugin --profile desktop add file:<clone 下来的目录>
+```
+
+### 4. 重启 DSH
+
+升级只有重启后才生效。`plugin_manager set_bundle`(关掉再打开)能重载代码,但升级之后请直接重启。
+
+### 5. 验一下
+
+- `pet_status` 应该报出窗口、气泡连着、记忆有多少条 —— 而不是报后端降级。
+- 如果她该跟 Coo 聊天,跑一次 `/pet-chat 1`,看有没有 Coo 的话回来。一句都不回来通常是
+  Coopanion 没开,或者它的对话通道又被改名了(见下面的更新记录,0.2.0 起插件自己会认)。
+
+### 更新记录
+
+| 版本 | 改了什么 |
+|---|---|
+| 0.2.0 | 跟 Coo 说话不再写死 `world:terminal` —— Coopanion 把它改名成 `world:console` 之后,所有旧版本都连不上;现在自动探测并回退。她的数据搬出包目录,更新不再弄丢记忆和外观。 |
+| 0.1.0 | 第一个公开版:桌宠窗口、气泡对话、独立会话大脑、双鲸聊天、换装页,以及音效、帧率、任务栏那几处修复。 |
+
 ## 用法
 
 **跟她说话**:双击她,或者把鼠标停在她身上点旁边冒出来的「打字」按钮。
@@ -87,7 +148,7 @@ dsh plugin --profile desktop add dsh-coo-pet
 | `autoStart` | 装上就上桌,默认 `true` |
 | `port` | 桌宠页面服务器端口,默认让系统分配 |
 | `petExe` | `Coopanion.exe` 的路径,默认取 `cooRoot` 下的 |
-| `dataDir` | 她的数据放哪(记忆、窗口档案、取来的素材),默认插件目录下的 `data/` |
+| `dataDir` | 她的数据放哪(记忆、外观、窗口档案、取来的素材),默认 `$DSH_HOME/dsh-coo-pet` —— 在包外面,升级不会删 |
 
 ### 两种大脑的区别
 

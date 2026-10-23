@@ -32,21 +32,48 @@ function Note([string]$line) {
 Set-Content -Path $log -Value "=== run $(Get-Date -Format s) ===" -Encoding UTF8
 
 # GitHub's own ranges; the first address that answers on 443 wins.
-$candidates = '140.82.113.3', '140.82.112.3', '140.82.114.3', '140.82.121.3', '140.82.116.3',
-              '20.27.177.113', '4.208.26.197', '20.200.245.247', '20.205.243.166'
+$candidates = '20.205.243.166', '4.237.22.38', '20.233.83.145', '20.201.28.151',
+              '140.82.112.3', '140.82.113.3', '140.82.114.3', '140.82.121.3', '140.82.116.3',
+              '20.27.177.113', '4.208.26.197', '20.200.245.247'
 # raw.githubusercontent.com lives on Fastly, a different range.
 $rawCandidates = '185.199.110.133', '185.199.111.133', '185.199.108.133', '185.199.109.133'
 
-function Test-Host443([string]$ip) {
+# Probing TCP only is NOT enough. Some GitHub addresses accept the TCP handshake and
+# then never answer TLS (the ClientHello is dropped downstream). 140.82.113.3 does
+# exactly that: "connected" on 443, yet every HTTPS request timed out, and an earlier
+# version of this script happily wrote that dead address into hosts.
+# So probe the way a browser does: TLS handshake, then read the status line.
+function Test-Https([string]$ip, [string]$sni = 'github.com') {
   $c = New-Object System.Net.Sockets.TcpClient
-  try { return $c.ConnectAsync($ip, 443).Wait(900) -and $c.Connected }
-  catch { return $false }
-  finally { try { $c.Close() } catch { } }
+  $s = $null
+  try {
+    if (-not $c.ConnectAsync($ip, 443).Wait(1500)) { return $false }
+    if (-not $c.Connected) { return $false }
+    $cb = [System.Net.Security.RemoteCertificateValidationCallback] { param($a, $b, $ch, $err) return $true }
+    $s = New-Object System.Net.Security.SslStream($c.GetStream(), $false, $cb)
+    $s.ReadTimeout = 5000
+    $s.WriteTimeout = 5000
+    $s.AuthenticateAsClient($sni)
+    $req = [System.Text.Encoding]::ASCII.GetBytes("GET / HTTP/1.1`r`nHost: $sni`r`nUser-Agent: probe`r`nConnection: close`r`n`r`n")
+    $s.Write($req, 0, $req.Length)
+    $s.Flush()
+    $buf = New-Object byte[] 16
+    $n = $s.Read($buf, 0, 16)
+    if ($n -le 0) { return $false }
+    $line = [System.Text.Encoding]::ASCII.GetString($buf, 0, $n)
+    return ($line -match '^HTTP/1\.[01] [23]\d\d')
+  } catch {
+    return $false
+  } finally {
+    if ($s) { try { $s.Dispose() } catch { } }
+    try { $c.Close() } catch { }
+  }
 }
 
 function Pick-Ip([string[]]$list) {
   foreach ($ip in $list) {
-    if (Test-Host443 $ip) { Note ("  reachable: {0}" -f $ip); return $ip }
+    if (Test-Https $ip) { Note ("  usable: {0}" -f $ip); return $ip }
+    Note ("  dead:   {0}" -f $ip)
   }
   return $null
 }
@@ -104,6 +131,7 @@ try {
     '# GitHub direct connect (dsh-coo-pet)',
     "$web github.com",
     "$web www.github.com",
+    "$web api.github.com",
     "$raw raw.githubusercontent.com",
     "$raw objects.githubusercontent.com",
     "$web codeload.github.com",

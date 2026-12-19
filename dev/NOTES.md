@@ -367,6 +367,61 @@ return `${s.size}:${Math.round(s.mtimeMs)}`;
 **教训**:判断「上游变了没有」,指纹的覆盖面要和**可能变化的东西**对齐。挑一个
 「通常都会变」的文件当代理,只在通常情况成立 —— 一旦有次更新绕开它,就静默漏掉。
 
+### 18. 上游加了新形象包,插件只列得出 whale
+
+**症状**:Coopanion 0.2.28 内置了第二个形象包 `kitten`(哈基米 / Gemini Chan),
+换装页里却看不到它。
+
+**原因**:素材指纹("文件数:总字节:最新 mtime")把整个 `web/` 抓进来了,`data/web/kitten/`
+23 MB 都在、指纹也对上了 —— 但 `pet-server.mjs` 的 `figures()` **写死了只读
+`web/whale/figure.json`**,`/api/figures` 只回一个包。换装页那行「形象」本来就从这里
+拿列表(`packs.find(p => p.id === s.figure)`),所以它看不到。
+
+**修法**:`figures()` 改成扫描 `web/` 下每个带 `figure.json` 的目录,`base` 用 `/web/<目录>/`;
+排除 `coo`(Coo 是另一套 `palette/head/...` 轴,不是这个桌宠的形象)。`whale` 排最前。
+坏包单独 catch,不拖垮整张清单。
+
+**教训**:素材"抓到了" ≠ 插件"认得出"。指纹只负责把文件搬过来,清单/路由里写死的
+那些 ID 得跟着上游的眼界走。
+
+### 19. 更新后右键菜单没了「换装」/ 找不到按钮
+
+**症状**:Coopanion 0.2.28 更新后,右键桌宠调不出换装(页面那套菜单里没有「服装」按钮了)。
+
+**原因**:新版 `pet-app.js` 的右键菜单和悬停按钮都只显示 `prefs.hoverButtons` 里列的动作
+(`menuActions() { return prefs.hoverButtons.filter(available).slice(0, MAX_HOVER); }`)。
+我们 snapshot 里写死的 `hoverButtons: ['chat', 'cooChat']` 不含 `dress` 和 `hide`,
+所以按钮消失了;原版 Coopanion 是在客户端设置里给 `worlds.desktop-pet.hoverButtons` 选按钮,
+我们这边没有那个设置页,只能在 snapshot 里固定写。
+
+**修法**:`hoverButtons: ['chat', 'cooChat', 'dress', 'hide']`。
+- `dress` 动作在 `bot.buttons.dress: true` 时发 `{t:'control',action:'dress'}` → 我们打开 `/dress`
+- `hide` 动作调用 `host.hide()`(pet-host 有);但 pet-host 用 `tray:false` 启动,没有托盘可救 → 
+  impl 里监听页面发的 `{t:'visibility', hidden}` 记 `windowHidden`,再 `pet_window open` 时
+  `window.stop()` 后重开一次(见 impl.js)。
+
+### 20. 悬停按钮跑到屏幕最左边
+
+**症状**:四个悬停按钮(chat/cooChat/dress/hide)全挤在屏幕最左边、贴着 0 的位置,不在桌宠旁边。
+
+**原因**:0.2.28 的 `pet-app.js` 用 `pack.intrinsicScale` 算布局:
+
+```js
+const side = 256 * S * BOX_MAX * scale;       // scale = pack.intrinsicScale
+```
+
+我们 `pet-server.mjs` 的 `/api/figures` 只透传了旧字段,没有 `intrinsicScale` → `scale` 是
+`undefined` → `side = NaN` → `sideOf` 里 `reachLeft = NaN` → `holdControls` 算出的 `left = NaN`
+→ `el.style.left = "NaNpx"` 被浏览器忽略 → 按钮停在默认的 left:0。
+
+**修法**:`figures()` 照 Coopanion 的 `src/server.ts` 把 manifest 的其余字段也带上
+(`sounds / can / needs / voice / effects / intrinsicScale / bubble`),`intrinsicScale`
+缺省按 1(它自己的 normalize 也这么给)。实测 `#tools` 的 left 恢复成 `1293px`,贴在桌宠边上。
+
+**教训**:上游把"清单字段"扩了一串之后,只透传你自己当年用过的那几个就会出这种
+"没有报错、但某个坐标变成 NaN"的怪现象; `/api/figures` 这种透传型接口最好直接按它的
+`server.ts` 字段表抄全。
+
 ## 验证记录
 
 | 验证项 | 怎么验的 | 结果 |

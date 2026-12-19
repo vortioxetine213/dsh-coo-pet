@@ -110,6 +110,8 @@ dsh plugin --profile desktop add file:<clone 下来的目录>
 
 | 版本 | 改了什么 |
 |---|---|
+| 0.2.3 | 悬停/右键菜单固定带上「换装」(dress) 和「隐藏」(hide) 两个按钮，不用去 Coo 客户端开按钮显示开关；点「隐藏」后可用 `pet_window open` 重新上桌。同时补上 `/api/figures` 缺的新字段（`intrinsicScale` 等），修好悬停按钮跑到屏幕最左边的问题。 |
+| 0.2.2 | `/api/figures` 不再只列 `whale` 一个包，而是扫 `web/` 下所有带 `figure.json` 的形象包 —— Coopanion 0.2.28 新增的 `kitten`（哈基米 / Gemini Chan）现在会出现在换装页的「形象」行里。 |
 | 0.2.1 | 上游只换了衣服、没动页面代码时也能跟上 —— 素材指纹从「只看 `pet-app.js`」改成扫整个 `web/` 目录。Coopanion 0.2.8 那套店员装就是这种情况:贴图和 `figure.json` 是新的,页面一行没改。 |
 | 0.2.0 | 跟 Coo 说话不再写死 `world:terminal` —— Coopanion 把它改名成 `world:console` 之后,所有旧版本都连不上;现在自动探测并回退。她的数据搬出包目录,更新不再弄丢记忆和外观。 |
 | 0.1.0 | 第一个公开版:桌宠窗口、气泡对话、独立会话大脑、双鲸聊天、换装页,以及音效、帧率、任务栏那几处修复。 |

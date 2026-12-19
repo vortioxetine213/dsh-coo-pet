@@ -117,6 +117,8 @@ reloads the code, but a restart is what you want after an upgrade.
 
 | Version | What changed |
 |---|---|
+| 0.2.3 | Always puts the dress and hide buttons in the pet's own hover/right-click menu, regardless of Coopanion's client-side hover-button setting. The hide button can be undone with `pet_window open`. Also passes the figure manifest fields the 0.2.28 page expects (`intrinsicScale`, `effects`, …), which fixes the hover buttons landing at the far left edge of the screen. |
+| 0.2.2 | Lists every figure pack Coopanion ships, not just `whale` — Coopanion 0.2.28's new `kitten` (Gemini Chan / 哈基米) now appears in the dress page's figure row. |
 | 0.2.1 | Picks up new figure content from Coopanion even when the upgrade ships no page-code change — the asset fingerprint now covers the whole `web/` tree instead of just `pet-app.js`. That is what new outfits like Coopanion 0.2.8's crew uniform arrive as: new textures and a new `figure.json`, with the page untouched. |
 | 0.2.0 | Talking to Coo auto-detects Coopanion's chat provider instead of hard-coding `world:terminal` (which Coopanion renamed to `world:console`, breaking every older copy). Her data moved out of the package directory, so updates stop wiping her memory and appearance. |
 | 0.1.0 | First public release: pet window, bubble chat, independent-session brain, two-whale chat, dress page, sound, frame-rate and taskbar fixes. |
